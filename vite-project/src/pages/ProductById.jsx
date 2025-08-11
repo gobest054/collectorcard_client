@@ -1,0 +1,178 @@
+import axios from 'axios';
+import React, { useEffect, useState } from 'react'
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import useUserStore from '../stores/userStore';
+import { toast } from 'react-toastify';
+
+function ProductById() {
+    const { productId } = useParams();
+    const [product, setProduct] = useState([]);
+    const token = useUserStore(state => state.token)
+    const [loading, setLoading] = useState(true)
+    const [error, setError] = useState(null)
+    const navigate = useNavigate()
+
+    const [editFormData, setEditFormData] = useState({
+        productName: '',
+        title: '',
+        rarity: '',
+        status: '',
+        price: '',
+        imageUrl:''
+
+    })
+    const fetchProductDetail = async () => {
+            // if (!token) {
+            //     setError("Authentication token not found please log in")
+            //     setLoading(false);
+            //     return
+            // }
+            if (!productId) {
+                setError("Product Id is missing")
+                setLoading(false)
+                return
+            }
+
+            setLoading(true)
+            setError(null)
+            try {
+                const response = await axios.get(`http://localhost:8000/product/${productId}`)
+                setProduct(response.data.product)
+                console.log('image :',editFormData.imageUrl)
+            } catch (err) {
+                const errMsg = err.response?.data?.message || err.message || "Failed to fetch product details.";
+                setError(errMsg);
+                toast.error(errMsg);
+            }
+            finally {
+                setLoading(false);
+            }
+        }
+
+    useEffect(() => {
+        // console.log(token)
+        console.log("product",productId)
+        
+        fetchProductDetail()
+    }, [productId])
+
+
+
+
+    const handleDeleteProduct = async () => {
+        const modal = document.getElementById("delete_confirm_modal")
+        if (modal) {
+            modal.showModal();
+        }
+    }
+
+    
+
+
+
+    const handleEditClick = () => {
+        const modal = document.getElementById('edit_product_modal');
+        if (modal) {
+            modal.showModal();
+        }
+    };
+
+    const handleEditFormChange = (e) => {
+        const { name, value } = e.target;
+        setEditFormData(prev => ({
+            ...prev,
+            [name]: value
+        }));
+    };
+
+    const handleEditSubmit = async (e) => {
+        e.preventDefault();
+        try {
+            const response = await axios.patch(`http://localhost:8000/product/${productId}`, editFormData, {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            });
+            console.log(response)
+            setProduct(response.data.product); // อัปเดตข้อมูล product ใน State ของ Component
+            toast.success("Product updated successfully!");
+            const modal = document.getElementById('edit_product_modal');
+            if (modal) {
+                modal.close(); // ปิด Modal
+            }
+            fetchProductDetail()
+        } catch (err) {
+            const errMsg = err.response?.data?.message || err.message || "Failed to update product.";
+            setError(errMsg); // ตั้งค่า error เพื่อแสดงบนหน้าเว็บหากต้องการ
+            toast.error(errMsg);
+        }
+    };
+
+
+
+    const confirmDelete = async () => {
+        try {
+            await axios.delete(`http://localhost:8000/user/me/product/${productId}`, {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            })
+            toast.success("Product delete successfully")
+            navigate("/user/me/product")
+        } catch (err) {
+            const errMsg = err.response?.data?.message || err.message || "Failed to delete product.";
+            setError(errMsg); // ตั้งค่า error เพื่อแสดงบนหน้าเว็บหากต้องการ
+            toast.error(errMsg);
+        }
+        finally {
+            const modal = document.getElementById("delete_confirm_modal")
+            if (modal) {
+                modal.closest()
+            }
+        }
+
+
+    }
+
+    if (loading) {
+        return <div className="container mx-auto p-4 text-center"><span className="loading loading-spinner loading-lg"></span> Loading product details...</div>;
+    }
+
+    if (error) {
+        return <div className="container mx-auto p-4 text-red-500 text-center">Error: {error}</div>;
+    }
+
+    if (!product) {
+        return <div className="container mx-auto p-4 text-gray-500 text-center">Product not found.</div>;
+    }
+
+    return (
+        <div key={product.productId} className="card bg-base-100 w-96 shadow-sm">
+            <figure>
+                {product.image && product.image.length > 0 ? (
+                    <img
+                        src={product.image[0].imageUrl}
+                        alt={product.productName}
+                        className="w-full h-48 object-cover rounded-t-lg"
+                    />
+                ) : (
+                    <img
+                        src="/path/to/your/placeholder-image.jpg"
+                        alt="No image available"
+                        className="w-full h-48 object-cover rounded-t-lg"
+                    />
+                )}
+            </figure>
+            <div className="card-body">
+
+                <h2 className="card-title">{product.productName}</h2>
+                <p>title: {product.title}</p>
+                <p>Rarity: {product.rarity}</p>
+                <p>${product.price?.toFixed(2)}</p>
+            </div>
+
+        </div>
+    )
+}
+
+export default ProductById
