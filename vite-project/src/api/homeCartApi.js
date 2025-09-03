@@ -8,10 +8,14 @@ const addToken = (token) => ({
 	headers : { Authorization : `Bearer ${token}`}
 })
 
-export const createOrder = (body,token) => postApi.post('/', body ,addToken(token))
 
-export const getCart = (token) => postApi.get('/', addToken(token))
+// export const getCart = (token) => postApi.get('/cart', addToken(token))
 
 export const deleteCartItem = (id, token) => postApi.delete(`/${id}`, addToken(token))
 
+export const createCart = (body , token) => postApi.post('/cart', body, addToken(token))
+
+export const getAllItems = (token) => postApi.get('/cart/:cartId', addToken(token))
+
+export const removeItemFromCart = (id,token)=> postApi.delete(`/cart/${id}` , addToken(token))
 

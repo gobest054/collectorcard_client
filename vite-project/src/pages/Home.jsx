@@ -3,23 +3,37 @@ import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useCartStore } from '../stores/cartStore'
 import { toast } from 'react-toastify'
+import useUserStore from '../stores/userStore'
+import { getAllItems } from '../api/homeCartApi'
 
 
 
 function Home() {
 
   const [products, setProducts] = useState([])
+  const token = useUserStore(state => state.token)
 
-  const addToCart = useCartStore(state => state.addToCart)
+ 
   const cartItem = useCartStore(state => state.items)
+
+  const {addToCart, incrementCart, setCountInCart, setItemToCart, items: cartItems ,currentSellerIdInCart} = useCartStore();
+
+
 
   useEffect(() => {
 
     const fetchProduct = async () => {
       try {
-        const response = await axios.get("http://localhost:8000")
+        const ownerIdToFilter = cartItems.length > 0 ? currentSellerIdInCart : null;
+        let url = "http://localhost:8000/product";
+                if (ownerIdToFilter) {
+                    url += `?ownerId=${ownerIdToFilter}`;
+                }
+        const response = await axios.get(url, { headers: { Authorization: `Bearer ${token}` } })
         setProducts(response.data.products)
         console.log(response.data.products)
+        console.log(url)
+    
       } catch (err) {
         console.log(err)
         const errMsg = err.response?.data?.message || err.message || "Failed to fetch products.";
@@ -29,29 +43,47 @@ function Home() {
     }
     fetchProduct()
 
-  }, [])
+  }, [token, cartItems, currentSellerIdInCart])
 
-  const handleAddToCart = (e, products) => {
+   useEffect(() => {
+        if (token) {
+            const getAllCart = async () => {
+                try {
+                    const res = await getAllItems(token);
+                    setItemToCart(res.data.cartItems);
+                    // เรียก setCountInCart เพื่ออัปเดตจำนวนเมื่อโหลดหน้าครั้งแรก
+                    setCountInCart(res.data.cartItems.length);
+                } catch (error) {
+                    console.log(error);
+                }
+            };
+            getAllCart();
+        }
+    }, [token, setCountInCart, setItemToCart]);
+  const handleAddToCart = async (e, products) => {
     e.preventDefault();
     e.stopPropagation();
-    addToCart(products)
+    await addToCart(products)
+    
+    incrementCart();
   }
 
-
+  
+  // console.log('products', products)
 
   return (
     <div className="container mx-auto p-4">
       <h2 className="text-2xl font-bold mb-4">All Products</h2>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {products?.map(product => {
-          const isProductInCart = cartItem.some(item => item.productId === product.productId)
+          const isProductInCart = cartItem.some(item => item.productsProductId === product.productId)
           return (
             <Link to={`/product/${product.productId}`} key={product.productId}>
               <div key={product.productId} className="card bg-base-100 w-96 shadow-sm">
                 <figure>
-                  {product?.image && product.image.length > 0 ? (
+                  {product?.images && product.images.length > 0 ? (
                     <img
-                      src={product.image[0].imageUrl}
+                      src={product.images[0].imageUrl}
                       alt={product.productName}
                       className="w-full h-48 object-cover rounded-t-lg"
                     />

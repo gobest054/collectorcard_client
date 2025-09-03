@@ -38,7 +38,8 @@ function ProductById() {
             try {
                 const response = await axios.get(`http://localhost:8000/product/${productId}`)
                 setProduct(response.data.product)
-                console.log('image :',editFormData.imageUrl)
+                console.log("response data product",response.data.product.images[0].imageUrl)
+                // console.log('image :',response.data.product.images[0].imageUrl)
             } catch (err) {
                 const errMsg = err.response?.data?.message || err.message || "Failed to fetch product details.";
                 setError(errMsg);
@@ -149,9 +150,9 @@ function ProductById() {
     return (
         <div key={product.productId} className="card bg-base-100 w-96 shadow-sm">
             <figure>
-                {product.image && product.image.length > 0 ? (
+                {product.images && product.images.length > 0 ? (
                     <img
-                        src={product.image[0].imageUrl}
+                        src={product.images[0].imageUrl}
                         alt={product.productName}
                         className="w-full h-48 object-cover rounded-t-lg"
                     />

@@ -9,7 +9,10 @@ import Me from '../pages/Me'
 import ProductMe from '../pages/ProductMe'
 import ProductByParamsId from '../pages/ProductByParamsId'
 import ProductById from '../pages/ProductById'
-import Order from '../pages/Order'
+import Cart from '../pages/Cart'
+import Order from "../pages/Order";
+import Payment from '../pages/Payment'
+import Confirm from '../pages/Confirm'
 
 function AppRouter() {
   return (
@@ -17,10 +20,17 @@ function AppRouter() {
 
     <Route path='/' element={<Layout/>}>
         <Route index element={<Home/>}/>
-        <Route path='order' element={<Order/>}/>
+        <Route path='cart' element={<Cart/>}/>
 
 
     </Route>
+     <Route path='/order/:id' element={<Layout/>}>
+        <Route index element={<Order/>}/>
+        <Route path='payment' element={<Payment/>}/>
+        <Route path='confirm' element={<Confirm/>}/>
+        
+    </Route>
+
     <Route path='/auth' element={<LayoutLogin/>}>
         <Route path='login' element={<Login/>}/>
         <Route path='register' element={<Register/>}/>

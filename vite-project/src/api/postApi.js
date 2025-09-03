@@ -10,7 +10,7 @@ const addToken = (token) => ({
 
 export const createProduct = (body,token) => postApi.post('', body ,addToken(token))
 
-export const getAllProduct = (token) => postApi.get('/', addToken(token))
+export const getAllProduct = (token) => postApi.get('/product', addToken(token))
 
 export const deleteProduct = (id, token) => postApi.delete(`/${id}`, addToken(token))
 

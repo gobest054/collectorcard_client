@@ -71,9 +71,9 @@ function ProductMe() {
           <Link to={`${product.productId}`} key={product.productId}>
             <div key={product.productId} className="card bg-base-100 w-96 shadow-sm">
               <figure>
-                {product?.image && product.image.length > 0 ? (
+                {product?.images && product.images.length > 0 ? (
                   <img
-                    src={product.image[0].imageUrl}
+                    src={product.images[0].imageUrl}
                     alt={product.productName}
                     className="w-full h-48 object-cover rounded-t-lg"
                   />

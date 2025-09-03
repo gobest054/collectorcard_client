@@ -1,17 +1,31 @@
-import React from 'react'
+import React, { useState, useEffect } from 'react'
 import { Outlet } from 'react-router-dom'
 import logo from "../assets/logo.png"
 import useUserStore from '../stores/userStore'
 import { useCartStore } from '../stores/cartStore'
-import { useNavigate } from 'react-router-dom'
-import CartModal from '../components/CartModal'
+import { useNavigate , useLocation} from 'react-router-dom'
+import axios from 'axios'
+
+import Footer from './Footer'
 function Layout() {
     const user = useUserStore(state => state.user)
     const logout = useUserStore(state => state.logout)
+    const clearCart = useCartStore(state => state.clearCart)
+    const token = useUserStore(state => state.token)
+
     const navigate = useNavigate()
 
-    const getTotalItems = useCartStore(state=>state.getTotalItems())
-    const openCartModal = useCartStore(state=>state.openCartModal)
+    const getTotalItems = useCartStore(state => state.getTotalItems)
+    const openCartModal = useCartStore(state => state.openCartModal)
+
+
+    
+    const { countInCart, setCountInCart } = useCartStore();
+    const location = useLocation(); // สร้าง instance ของ useLocation
+   
+
+
+
 
     const hdlToHome = (e) => {
         e.preventDefault();
@@ -21,8 +35,31 @@ function Layout() {
     const handleLogout = (e) => {
         e.preventDefault();
         logout();
+        clearCart();
         navigate("/auth/login")
     }
+
+     useEffect(() => {
+        const fetchCartCount = async () => {
+            if (token) {
+                try {
+                    const res = await axios.get("http://localhost:8000/cart/getCount", {
+                        headers: { Authorization: `Bearer ${token}` }
+                    });
+                    setCountInCart(res.data.count);
+                } catch (error) {
+                    console.error("Failed to fetch cart count:", error);
+                }
+            } else {
+                setCountInCart(0);
+            }
+        };
+
+        // เรียกฟังก์ชันเมื่อ token หรือ location.pathname เปลี่ยนแปลง
+        // ซึ่งจะทำให้โค้ดทำงานเมื่อกลับมาที่หน้า Home
+        fetchCartCount();
+    }, [token, setCountInCart, location.pathname]);
+
     return (
         <div className=''>
             <nav className=" py-1 px-2 text-white h-22" style={{ backgroundColor: "#281640" }}>
@@ -43,18 +80,18 @@ function Layout() {
                     </div>
                     <div className='flex space-x-6'>
                         <button
-                        onClick={openCartModal} // **เมื่อคลิก ให้เรียก openCartModal**
-                        className="relative p-2 rounded-full hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-white"
-                    >
-                        <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-                        </svg>
-                        {getTotalItems > 0 && (
-                            <span className="absolute top-0 right-0 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-red-100 bg-red-600 rounded-full">
-                                {getTotalItems}
-                            </span>
-                        )}
-                    </button>
+                            onClick={() => navigate("/cart")} // **เมื่อคลิก ให้เรียก openCartModal**
+                            className="relative p-2 rounded-full hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-white"
+                        >
+                            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                            </svg>
+                            {countInCart > 0 && (
+                                <span className="absolute top-0 right-0 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-red-100 bg-red-600 rounded-full">
+                                    {countInCart}
+                                </span>
+                            )}
+                        </button>
 
                         {user ? (
                             <ul className="flex space-x-6">
@@ -71,43 +108,9 @@ function Layout() {
 
                 </div>
             </nav>
-            <CartModal/>
+
             <Outlet />
-            <footer className="footer sm:footer-horizontal bg-base-200 text-base-content p-10" style={{ backgroundColor: "#281640" }}>
-                <nav>
-                    <h6 className="footer-title">Services</h6>
-                    <a className="link link-hover">Branding</a>
-                    <a className="link link-hover">Design</a>
-                    <a className="link link-hover">Marketing</a>
-                    <a className="link link-hover">Advertisement</a>
-                </nav>
-                <nav>
-                    <h6 className="footer-title">Company</h6>
-                    <a className="link link-hover">About us</a>
-                    <a className="link link-hover">Contact</a>
-                    <a className="link link-hover">Jobs</a>
-                    <a className="link link-hover">Press kit</a>
-                </nav>
-                <nav>
-                    <h6 className="footer-title">Legal</h6>
-                    <a className="link link-hover">Terms of use</a>
-                    <a className="link link-hover">Privacy policy</a>
-                    <a className="link link-hover">Cookie policy</a>
-                </nav>
-                <form>
-                    <h6 className="footer-title">Newsletter</h6>
-                    <fieldset className="w-80">
-                        <label>Enter your email address</label>
-                        <div className="join">
-                            <input
-                                type="text"
-                                placeholder="username@site.com"
-                                className="input input-bordered join-item" />
-                            <button className="btn btn-primary join-item">Subscribe</button>
-                        </div>
-                    </fieldset>
-                </form>
-            </footer>
+            <Footer />
         </div>
 
     )
